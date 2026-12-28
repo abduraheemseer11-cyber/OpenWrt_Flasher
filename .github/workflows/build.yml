@@ -1,0 +1,39 @@
+name: Build UISP Mobile
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Gradle wrapper without overwriting app files
+        run: |
+          flutter create --platforms=android --org com.almakhdhi --project-name uisp_mobile /tmp/uisp_seed
+          cp /tmp/uisp_seed/android/gradlew android/gradlew
+          cp /tmp/uisp_seed/android/gradlew.bat android/gradlew.bat
+          mkdir -p android/gradle
+          cp -R /tmp/uisp_seed/android/gradle/wrapper android/gradle/
+          chmod +x android/gradlew
+          grep -q 'tftpUpload' android/app/src/main/kotlin/com/almakhdhi/uispmobile/MainActivity.kt
+          grep -q 'probeRecovery' android/app/src/main/kotlin/com/almakhdhi/uispmobile/MainActivity.kt
+          grep -q 'Detect recovery mode' lib/main.dart
+          grep -q 'BLUETOOTH_SCAN' android/app/src/main/AndroidManifest.xml
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-pub
+      - name: Build release APK
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UISP-Mobile-Android
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
