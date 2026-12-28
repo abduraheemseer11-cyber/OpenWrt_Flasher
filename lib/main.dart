@@ -71,7 +71,14 @@ class _RecoveryPageState extends State<RecoveryPage> {
   } catch(e){if(mounted)setState(()=>status='Recovery check failed: $e');}
   finally{if(mounted)setState(()=>busy=false);}
  }
- Future<void> choose() async { final r=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['bin','img','trx','tar','gz','fw','elf'],withData:false); if(r!=null&&mounted)setState(()=>file=r.files.single); }
+ Future<void> choose() async {
+  // ✅ استخدام FilePicker.pickFile بدلاً من FilePicker.platform.pickFiles
+  final picked = await FilePicker.pickFile(
+    type: FileType.custom,
+    allowedExtensions: ['bin', 'img', 'trx', 'tar', 'gz', 'fw', 'elf'],
+  );
+  if (picked != null && mounted) setState(() => file = picked);
+ }
  Future<void> send() async {
   if(!recoveryDetected){setState(()=>status='Detect the recovery service before uploading.');return;}
   if(file?.path==null){setState(()=>status='Select a firmware file first.');return;}
@@ -87,7 +94,7 @@ class _RecoveryPageState extends State<RecoveryPage> {
   const SizedBox(height:16),_section('2  RECOVERY IP ADDRESS'),TextField(controller:ip,keyboardType:TextInputType.number,decoration:const InputDecoration(prefixIcon:Icon(Icons.lan),hintText:'192.168.1.20')),
   const SizedBox(height:10),OutlinedButton.icon(onPressed:busy?null:detectRecovery,icon:const Icon(Icons.radar),label:const Text('Detect recovery mode')),
   if(recoveryDetected) Container(margin:const EdgeInsets.only(top:10),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Colors.green.withOpacity(.12),borderRadius:BorderRadius.circular(12)),child:const Row(children:[Icon(Icons.check_circle,color:Colors.green),SizedBox(width:8),Expanded(child:Text('Recovery service detected. Choose a firmware file stored on your phone.',style:TextStyle(color:Colors.greenAccent,fontSize:12)))])),
-  const SizedBox(height:16),_section('3  FIRMWARE IMAGE'),InkWell(onTap:busy?null:choose,child:Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(16),border:Border.all(color:accent.withOpacity(.35))),child:Row(children:[const Icon(Icons.insert_drive_file_outlined,color:accent,size:30),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(file?.name??'Choose firmware from this phone',style:const TextStyle(fontWeight:FontWeight.bold)),Text(file==null?'BIN, IMG, TRX and common image formats':_size(file!.size),style:const TextStyle(color:Colors.white54,fontSize:12))])),const Icon(Icons.folder_open,color:accent)]))),
+  const SizedBox(height:16),_section('3  FIRMWARE IMAGE'),InkWell(onTap:busy?null:choose,child:Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(16),border:Border.all(color:accent.withOpacity(.35))),child:Row(children:[const Icon(Icons.insert_drive_file_outlined,color:accent,size:30),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(file?.name??'Choose firmware from this phone',style:const TextStyle(fontWeight:FontWeight.bold)),Text(file==null?'BIN, IMG, TRX and common image formats':_size(file!.lengthSync() ?? 0),style:const TextStyle(color:Colors.white54,fontSize:12))])),const Icon(Icons.folder_open,color:accent)]))),
   const SizedBox(height:18),Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.orange.withOpacity(.09),borderRadius:BorderRadius.circular(14)),child:const Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.warning_amber,color:Colors.orange),SizedBox(width:10),Expanded(child:Text('This sends a TFTP write request; it does not identify or validate the hardware image. The default IP and transfer behavior vary by model. Never use an image intended for a different model or hardware revision.',style:TextStyle(color:Colors.orangeAccent,fontSize:12,height:1.5)))])),
   const SizedBox(height:16),FilledButton.icon(onPressed:busy?null:send,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.upload),label:Text(busy?'Transferring…':'Upload firmware to router'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52))),const SizedBox(height:14),Text(status,style:const TextStyle(color:Colors.white70,fontSize:12,height:1.5))]);
  String _size(int n)=>'${(n/1024/1024).toStringAsFixed(2)} MB';
