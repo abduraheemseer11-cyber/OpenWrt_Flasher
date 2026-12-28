@@ -28,8 +28,8 @@ jobs:
           grep -q 'BLUETOOTH_SCAN' android/app/src/main/AndroidManifest.xml
       - name: Resolve packages
         run: flutter pub get
-      - name: Analyze
-  run: flutter analyze --no-pub --no-fatal-infos
+      - name: Analyze (fail on warnings/errors, allow informational lints)
+        run: flutter analyze --no-pub --no-fatal-infos
       - name: Build release APK
         run: flutter build apk --release
       - uses: actions/upload-artifact@v4
