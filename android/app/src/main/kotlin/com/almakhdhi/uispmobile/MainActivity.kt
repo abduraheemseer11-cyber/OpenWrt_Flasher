@@ -75,15 +75,21 @@ private object TftpWriter {
             socket.soTimeout = TIMEOUT_MS
             val request = byteArrayOf(0, 2) + remoteName.toByteArray(Charsets.US_ASCII) + byteArrayOf(0) + "octet".toByteArray(Charsets.US_ASCII) + byteArrayOf(0)
             socket.send(DatagramPacket(request, request.size, address, PORT))
-            val first = receiveWithRetry(socket, request, address, PORT)
-            val firstLen = first.length
-            if (firstLen >= 4 && first[0].toInt() == 0 && first[1].toInt() == 5) {
-                val msg = String(first, 4, firstLen - 4, Charsets.UTF_8)
+
+            // ✅ استخراج البايتات من DatagramPacket قبل استخدامها
+            val firstPacket = receiveWithRetry(socket, request, address, PORT)
+            val firstBytes = firstPacket.data
+            val firstLen = firstPacket.length
+
+            if (firstLen >= 4 && firstBytes[0].toInt() == 0 && firstBytes[1].toInt() == 5) {
+                val msg = String(firstBytes, 4, firstLen - 4, Charsets.UTF_8)
                 throw IllegalStateException("TFTP server rejected request: $msg")
             }
-            if (!isAck(first, firstLen, 0)) throw IllegalStateException("Unexpected TFTP response; expected ACK block 0")
-            val serverAddress = first.address
-            val serverPort = first.port
+            if (!isAck(firstBytes, firstLen, 0)) throw IllegalStateException("Unexpected TFTP response; expected ACK block 0")
+
+            val serverAddress = firstPacket.address
+            val serverPort = firstPacket.port
+
             var block = 1
             file.inputStream().buffered().use { input ->
                 var finished = false
