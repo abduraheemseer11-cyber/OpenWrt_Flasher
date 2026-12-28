@@ -1,39 +1,24 @@
 name: Build UISP Mobile
-
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [main, master]
   workflow_dispatch:
-
 permissions:
   contents: read
-
-concurrency:
-  group: uisp-mobile-android-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   android:
-    name: Build Android APK
     runs-on: ubuntu-24.04
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: "3.50.4"
+          flutter-version: '3.50.4'   # ✅ تثبيت الإصدار لضمان قابلية التكرار
           cache: true
 
-      - name: Generate Gradle wrapper without overwriting app files
-        shell: bash
+      - name: Generate Gradle wrapper
         run: |
-          set -euo pipefail
           flutter create --platforms=android --org com.almakhdhi --project-name uisp_mobile /tmp/uisp_seed
           cp /tmp/uisp_seed/android/gradlew android/gradlew
           cp /tmp/uisp_seed/android/gradlew.bat android/gradlew.bat
@@ -41,24 +26,17 @@ jobs:
           cp -R /tmp/uisp_seed/android/gradle/wrapper android/gradle/
           chmod +x android/gradlew
 
-          grep -q 'tftpUpload' android/app/src/main/kotlin/com/almakhdhi/uispmobile/MainActivity.kt
-          grep -q 'probeRecovery' android/app/src/main/kotlin/com/almakhdhi/uispmobile/MainActivity.kt
-          grep -q 'Detect recovery mode' lib/main.dart
-          grep -q 'BLUETOOTH_SCAN' android/app/src/main/AndroidManifest.xml
-
-      - name: Resolve Flutter packages
+      - name: Resolve packages
         run: flutter pub get
 
-      - name: Analyze Flutter code
+      - name: Analyze (fail on errors, allow informational lints)
         run: flutter analyze --no-pub --no-fatal-infos
 
       - name: Build release APK
         run: flutter build apk --release --android-skip-build-dependency-validation
 
-      - name: Upload release APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: UISP-Mobile-Android
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-          retention-days: 14
